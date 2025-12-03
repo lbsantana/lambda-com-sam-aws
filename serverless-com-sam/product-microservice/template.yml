@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  TagEnvironment:
+    Type: String
+  TagProject:
+    Type: String
+  LambdaAuthorizerFunctionArn:
+    Type: String
+
+Resources:
+  ApiGatewayBasePathMapping:
+    Type: AWS::ApiGateway::BasePathMapping
+    Properties:
+      BasePath: products
+      DomainName: api.cloudiq.com.br
+      RestApiId: !Ref ApiGatewayApi
+      Stage: !Ref ApiGatewayApi.Stage
+
+  DynamoTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      TableName: !Sub serverless-com-sam-table-${TagEnvironment}
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      PrimaryKey:
+        Name: id
+        Type: String
+      Tags:
+        Environment: !Ref TagEnvironment
+        Project: !Ref TagProject
+
+  ApiGatewayApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: serverless-com-sam-api-product-${TagEnvironment}
+      StageName: prod
+      Auth:
+        DefaultAuthorizer: LambdaAuthorizer
+        Authorizers:
+          LambdaAuthorizer:
+            FunctionArn: !Ref LambdaAuthorizerFunctionArn
+            Identity:
+              Header: Authorization
+            Type: TOKEN
+      Tags:
+        Environment: !Ref TagEnvironment
+        Project: !Ref TagProject
+
+  LambdaProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub serverless-api-${TagEnvironment}
+      Runtime: nodejs20.x
+      Handler: handler.main
+      Timeout: 30
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AmazonDynamoDBFullAccess
+      Environment:
+        Variables:
+          DYNAMO_TABLE_NAME: !Ref DynamoTable
+      Events:
+        ProductRootPath:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+            RestApiId:
+              Ref: ApiGatewayApi
+        ProductAnythingElsePath:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+            RestApiId:
+              Ref: ApiGatewayApi
+      Tags:
+        Environment: !Ref TagEnvironment
+        Project: !Ref TagProject

@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  TagEnvironment:
+    Type: String
+    Default: production
+  TagProject:
+    Type: String
+    Default: serverless-com-sam
+  LambdaAuthorizerFunctionArn:
+    Type: String
+
+Resources:
+  DynamoTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      TableName: !Sub serverless-com-sam-stock-table-${TagEnvironment}
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      PrimaryKey:
+        Name: Id
+        Type: String
+      Tags:
+        Environment: !Ref TagEnvironment
+        Project: !Ref TagProject
+
+  ApiGatewayBasePathMapping:
+    Type: AWS::ApiGateway::BasePathMapping
+    Properties:
+      BasePath: stocks
+      DomainName: api.cloudiq.com.br
+      RestApiId: !Ref ApiGatewayApi
+      Stage: !Ref ApiGatewayApi.Stage
+
+  ApiGatewayApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Name: !Sub serverless-com-sam-api-stock-${TagEnvironment}
+      Auth:
+        DefaultAuthorizer: LambdaAuthorizer
+        Authorizers:
+          LambdaAuthorizer:
+            FunctionArn: !Ref LambdaAuthorizerFunctionArn
+            Identity:
+              Header: Authorization
+            Type: TOKEN
+      Tags:
+        Environment: !Ref TagEnvironment
+        Project: !Ref TagProject
+
+  LambdaStockFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub serverless-api-stock-${TagEnvironment}
+      Runtime: dotnet8
+      Handler: StockApi
+      Timeout: 30
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AmazonDynamoDBFullAccess
+      Environment:
+        Variables:
+          DYNAMO_TABLE_NAME: !Ref DynamoTable
+      Events:
+        StockRootPath:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+            RestApiId:
+              Ref: ApiGatewayApi
+        ProductAnythingElsePath:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+            RestApiId:
+              Ref: ApiGatewayApi
+      Tags:
+        Environment: !Ref TagEnvironment
+        Project: !Ref TagProject

@@ -1,0 +1,12 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "infrastructure-app"
+resolve_s3 = true
+s3_prefix = "infrastructure-app"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "TagEnvironment=\"production\" TagProject=\"serverless-com-sam\" CertificateArn=\"arn:aws:acm:us-east-1:667516053160:certificate/88e73e16-9b6a-4d98-8bc4-3889014f65ce\" HostedZoneId=\"Z015838421T289VI1JFR3\""
+image_repositories = []
+
+[default.global.parameters]
+region = "us-east-2"

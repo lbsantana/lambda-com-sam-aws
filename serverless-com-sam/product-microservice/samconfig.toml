@@ -1,0 +1,13 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "product-app"
+resolve_s3 = true
+s3_prefix = "product-app"
+region = "us-east-2"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "TagEnvironment=\"production\" TagProject=\"serverless-com-sam-api\" LambdaAuthorizerFunctionArn=\"arn:aws:lambda:us-east-2:667516053160:function:serverless-lambda-authorizer-production\""
+image_repositories = []
+
+[default.global.parameters]
+region = "us-east-2"
